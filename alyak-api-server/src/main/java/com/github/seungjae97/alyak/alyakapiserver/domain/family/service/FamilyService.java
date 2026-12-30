@@ -11,7 +11,7 @@ import com.github.seungjae97.alyak.alyakapiserver.domain.notification.service.Pu
 import com.github.seungjae97.alyak.alyakapiserver.domain.schedule.service.MedicationStatsService;
 import com.github.seungjae97.alyak.alyakapiserver.domain.user.entity.User;
 import com.github.seungjae97.alyak.alyakapiserver.domain.user.repository.UserRepository;
-import com.github.seungjae97.alyak.alyakapiserver.global.Redis.service.RedisService;
+import com.github.seungjae97.alyak.alyakapiserver.global.redis.service.RedisService;
 import com.github.seungjae97.alyak.alyakapiserver.global.common.exception.BusinessError;
 import com.github.seungjae97.alyak.alyakapiserver.global.common.exception.BusinessException;
 import com.github.seungjae97.alyak.alyakapiserver.global.mail.service.EmailService;

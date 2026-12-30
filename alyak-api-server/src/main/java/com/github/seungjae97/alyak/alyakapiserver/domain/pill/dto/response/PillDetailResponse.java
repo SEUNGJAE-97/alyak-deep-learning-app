@@ -13,6 +13,7 @@ import java.util.List;
 @AllArgsConstructor
 public class PillDetailResponse {
     private Long pillId;
+    private Long itemSeq;
     private String pillName;
     private String pillImg;
     private String pillDescription;

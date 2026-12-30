@@ -17,7 +17,7 @@ public class PillRepositoryImpl extends JDBCRepositoryImpl<Pill>{
     @Override
     protected String getInsertSql() {
         return "INSERT INTO pill (" +
-                "pill_id, pill_name, pill_description, user_method, pill_efficacy, " +
+                "item_seq, pill_name, pill_description, user_method, pill_efficacy, " +
                 "pill_warn, pill_caution, pill_interactive, pill_adverse_reaction, " +
                 "pill_manufacturer, pill_img, pill_ingredient" +
                 ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
@@ -26,7 +26,7 @@ public class PillRepositoryImpl extends JDBCRepositoryImpl<Pill>{
     @Override
     protected Object[] getPreparedStatementParams(Pill pill) {
         return new Object[] {
-                pill.getId(),                    // 1. pill_id
+                pill.getItemSeq(),               // 1. item_seq
                 pill.getPillName(),              // 2. pill_name
                 pill.getPillDescription(),       // 3. pill_description
                 pill.getUserMethod(),            // 4. user_method

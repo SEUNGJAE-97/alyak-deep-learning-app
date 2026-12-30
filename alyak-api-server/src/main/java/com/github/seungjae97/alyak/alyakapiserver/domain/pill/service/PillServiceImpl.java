@@ -136,26 +136,11 @@ public class PillServiceImpl implements PillService {
                 throw new BusinessException(BusinessError.DONT_EXIST_PILL);
             }
 
-            // 1.5 식별 정보 조회 api 호출
-            List<PillInfoResponse.Item> items = pillInfoResponse.getBody().getItems();
-            List<Long> itemSeqs = items.stream()
-                    .map(PillInfoResponse.Item::getItemSeq)
-                    .toList();
-            Set<Long> existingIds = new HashSet<>(
-                    pillAppearanceRepository.findAllById(itemSeqs).stream()
-                            .map(PillAppearance::getPillId)
-                            .toList()
-            );
-            List<Long> missingIds = itemSeqs.stream()
-                    .filter(id -> !existingIds.contains(id))
-                    .toList();
-            scheduleIdentifyApiCalls(missingIds);
-
-            // 2. 만약 외부 API 조회결과가 존재한다면? 새 알약을 DB에 저장
+            // 2. 만약 외부 API 조회결과가 존재한다면? 이미 있는 품목은 상세정보를 채우고, 없는 품목은 새로 저장
             List<Pill> pills = new ArrayList<>();
             for (PillInfoResponse.Item item : pillInfoResponse.getBody().getItems()) {
                 Pill pill = Pill.builder()
-                        .id(item.getItemSeq())
+                        .itemSeq(item.getItemSeq())
                         .pillName(item.getItemName())
                         .pillAdverseReaction(item.getSeQesitm())
                         .pillCaution(item.getAtpnQesitm())
@@ -170,7 +155,10 @@ public class PillServiceImpl implements PillService {
                 pills.add(pill);
             }
 
-            pillRepository.saveAll(pills);
+            List<Pill> savedPills = saveOrUpdateDetails(pills);
+
+            // 3. 외형 정보가 없는 알약은 식별 정보 API를 호출해 채운다.
+            scheduleIdentifyApiCalls(findItemSeqsWithoutAppearance(savedPills));
         }
         // 2.1 사용자에게 알약 정보 전달
         return pillRepository.findByPillNameWithType(pillName);
@@ -195,8 +183,48 @@ public class PillServiceImpl implements PillService {
         return response;
     }
 
+    /**
+     * 품목일련번호가 이미 저장돼 있으면 상세정보를 갱신하고, 없으면 새로 저장한다.
+     * 번호 하나를 여러 알약이 함께 쓰는 경우에는 그 알약 모두에 상세정보를 반영한다.
+     */
+    private List<Pill> saveOrUpdateDetails(List<Pill> details) {
+        Map<Long, List<Pill>> pillsByItemSeq = pillRepository
+                .findAllByItemSeqIn(details.stream().map(Pill::getItemSeq).toList()).stream()
+                .collect(Collectors.groupingBy(Pill::getItemSeq, LinkedHashMap::new, Collectors.toCollection(ArrayList::new)));
+
+        for (Pill detail : details) {
+            List<Pill> existing = pillsByItemSeq.get(detail.getItemSeq());
+            if (existing == null) {
+                pillsByItemSeq.put(detail.getItemSeq(), new ArrayList<>(List.of(detail)));
+                continue;
+            }
+            existing.forEach(pill -> pill.updateDetail(detail));
+            if (existing.size() == 1) {
+                existing.get(0).updateNameAndImage(detail);
+            }
+        }
+        return pillRepository.saveAll(pillsByItemSeq.values().stream().flatMap(List::stream).toList());
+    }
+
+    private List<Long> findItemSeqsWithoutAppearance(List<Pill> pills) {
+        return filterWithoutAppearance(pills).stream()
+                .map(Pill::getItemSeq)
+                .distinct()
+                .toList();
+    }
+
+    private List<Pill> filterWithoutAppearance(List<Pill> pills) {
+        Set<Long> existingIds = pillAppearanceRepository.findAllById(pills.stream().map(Pill::getId).toList()).stream()
+                .map(PillAppearance::getPillId)
+                .collect(Collectors.toSet());
+        return pills.stream()
+                .filter(pill -> !existingIds.contains(pill.getId()))
+                .toList();
+    }
+
     private Boolean callIdentifyAPI(Long itemSeq) {
-        if (pillAppearanceRepository.findById(itemSeq).isEmpty()) {
+        List<Pill> targets = filterWithoutAppearance(pillRepository.findAllByItemSeqIn(List.of(itemSeq)));
+        if (!targets.isEmpty()) {
             String url = UriComponentsBuilder.fromUriString("https://apis.data.go.kr/1471000/MdcinGrnIdntfcInfoService03/getMdcinGrnIdntfcInfoList03")
                     .queryParam("serviceKey", serviceKey)
                     .queryParam("item_seq", itemSeq)
@@ -206,12 +234,15 @@ public class PillServiceImpl implements PillService {
             log.info("URL: {}", url);
             PillAppearanceResponse response = restTemplateService.getForObject(url, PillAppearanceResponse.class);
 
-            if (response == null || response.getBody() == null || response.getBody().getItems() == null) {
+            if (response == null || response.getBody() == null || response.getBody().getItems() == null
+                    || response.getBody().getItems().isEmpty()) {
                 return false;
             }
 
             List<PillAppearance> appearances = new ArrayList<>();
-            for (PillAppearanceResponse.Item item : response.getBody().getItems()) {
+            for (Pill pill : targets) {
+                PillAppearanceResponse.Item item = findMatchingItem(pill, response.getBody().getItems());
+
                 // 색상 문자열을 PillColor ID로 변환
                 Long colorClass1Id = convertColorNameToId(item.getColorClass1());
                 Long colorClass2Id = convertColorNameToId(item.getColorClass2());
@@ -220,7 +251,7 @@ public class PillServiceImpl implements PillService {
                 Long shapeId = convertShapeNameToId(item.getDrugShape());
 
                 PillAppearance appearance = PillAppearance.builder()
-                        .pillId(item.getItemSeq())
+                        .pillId(pill.getId())
                         .pillFront(item.getPrintFront())
                         .pillBack(item.getPrintBack())
                         .pillClassification(item.getClassName())
@@ -241,22 +272,30 @@ public class PillServiceImpl implements PillService {
         return true;
     }
 
-    private void scheduleIdentifyApiCalls(List<Long> missingIds) {
-        if (missingIds.isEmpty()) {
+    /** 같은 품목일련번호로 여러 건이 오면 이름이 같은 항목을 쓰고, 없으면 첫 번째 항목을 쓴다. */
+    private PillAppearanceResponse.Item findMatchingItem(Pill pill, List<PillAppearanceResponse.Item> items) {
+        return items.stream()
+                .filter(item -> Objects.equals(item.getItemName(), pill.getPillName()))
+                .findFirst()
+                .orElse(items.get(0));
+    }
+
+    private void scheduleIdentifyApiCalls(List<Long> itemSeqs) {
+        if (itemSeqs.isEmpty()) {
             return;
         }
         AtomicInteger sequence = new AtomicInteger(0);
-        for (Long id : missingIds) {
+        for (Long itemSeq : itemSeqs) {
             Duration delay = IDENTIFY_API_DELAY.multipliedBy(sequence.incrementAndGet());
             pillIdentifyTaskScheduler.schedule(() -> {
                 try {
-                    boolean result = callIdentifyAPI(id);
-                    log.debug("Identify API 호출 완료 - pillId: {}, result: {}", id, result);
+                    boolean result = callIdentifyAPI(itemSeq);
+                    log.debug("Identify API 호출 완료 - itemSeq: {}, result: {}", itemSeq, result);
                 } catch (Exception ex) {
-                    log.error("Identify API 호출 실패 - pillId: {}", id, ex);
+                    log.error("Identify API 호출 실패 - itemSeq: {}", itemSeq, ex);
                 }
             }, Instant.now().plus(delay));
-            log.debug("Identify API 호출 예약 - pillId: {}, delaySeconds: {}", id, delay.toSeconds());
+            log.debug("Identify API 호출 예약 - itemSeq: {}, delaySeconds: {}", itemSeq, delay.toSeconds());
         }
     }
 

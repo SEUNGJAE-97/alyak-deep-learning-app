@@ -79,6 +79,7 @@ public class PillRepositoryCustomImpl implements PillRepositoryCustom {
     public Optional<PillDetailResponse> detailPill(Long pillId) {
         return Optional.ofNullable(queryFactory.select(Projections.fields(PillDetailResponse.class,
                         pill.id.as("pillId"),
+                        pill.itemSeq.as("itemSeq"),
                         pill.pillName.as("pillName"),
                         pill.pillManufacturer.as("manufacturer"),
                         pill.pillImg.as("pillImg"),

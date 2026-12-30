@@ -69,4 +69,9 @@ public class PillAppearance {
     @MapsId("pillId")
     @JoinColumn(name = "pill_id", nullable = false)
     private Pill pill;
+
+    /** pill을 저장한 뒤 DB가 만든 ID를 넣는다. */
+    public void assignPillId(Long pillId) {
+        this.pillId = pillId;
+    }
 }
