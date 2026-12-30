@@ -10,6 +10,7 @@ import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.entity.PillIma
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.entity.PillImageData;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.repository.PillImageBoxRepository;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.repository.PillImageDataRepository;
+import com.github.seungjae97.alyak.alyakapiserver.domain.training.service.ImageLockService;
 import com.github.seungjae97.alyak.alyakapiserver.global.common.exception.BusinessError;
 import com.github.seungjae97.alyak.alyakapiserver.global.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class LabelingServiceImpl implements LabelingService {
     private final PillImageBoxRepository pillImageBoxRepository;
     private final PillImageDataRepository pillImageDataRepository;
     private final LabelingImageStorageService labelingImageStorageService;
+    private final ImageLockService imageLockService;
 
     @Override
     public CreateLabelingItemResponse createItem(MultipartFile image, CreateLabelingItemRequest request) {
@@ -83,7 +85,8 @@ public class LabelingServiceImpl implements LabelingService {
     }
 
     @Override
-    public LabelingItemDetailResponse updateBoxes(Long id, UpdateLabelingBoxesRequest request) {
+    public LabelingItemDetailResponse updateBoxes(Long id, Long userId, UpdateLabelingBoxesRequest request) {
+        imageLockService.validateOwner(id, userId);
         PillImageData imageData = pillImageDataRepository.findById(id)
                 .orElseThrow(() -> new BusinessException(BusinessError.LABELING_ITEM_NOT_FOUND));
 

@@ -16,7 +16,7 @@ public interface LabelingService {
     CreateLabelingItemResponse createItem(MultipartFile image, CreateLabelingItemRequest request);
     Page<LabelingItemResponse> getItems(DataStatus status, Pageable pageable);
     LabelingItemDetailResponse getItemDetail(Long id);
-    LabelingItemDetailResponse updateBoxes(Long id, UpdateLabelingBoxesRequest request);
+    LabelingItemDetailResponse updateBoxes(Long id, Long userId, UpdateLabelingBoxesRequest request);
     LabelingItemResponse approve(Long id);
     LabelingItemResponse reject(Long id);
     LabelingItemResponse updateStatus(Long id, DataStatus status);

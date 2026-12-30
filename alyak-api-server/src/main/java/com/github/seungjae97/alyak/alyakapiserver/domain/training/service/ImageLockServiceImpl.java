@@ -69,4 +69,13 @@ public class ImageLockServiceImpl implements ImageLockService {
         // 아니라면 연장처리
         redisTemplate.expire(key, LOCK_TTL, TimeUnit.SECONDS);
     }
+
+    @Override
+    public void validateOwner(Long imageId, Long userId) {
+        String owner = redisTemplate.opsForValue().get(LOCK_PREFIX + imageId);
+
+        if (!String.valueOf(userId).equals(owner)) {
+            throw new BusinessException(BusinessError.ALREADY_SOMEONE_EDIT, owner);
+        }
+    }
 }

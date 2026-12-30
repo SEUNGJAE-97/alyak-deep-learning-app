@@ -39,7 +39,7 @@ class ImageLockScenarioTest extends RepositoryTestBase {
      * 프론트가 락 연장을 요청하는 주기(초).
      * Dashboard.tsx의 setInterval 값과 반드시 같아야 한다. 프론트를 고치면 여기도 함께 바꾼다.
      */
-    private static final int HEARTBEAT_SECONDS = 120;
+    private static final int HEARTBEAT_SECONDS = 10;
 
     /** 브라우저가 그냥 닫혔을 때, 이 시간 안에는 다른 사람이 편집할 수 있어야 한다. */
     private static final int MAX_ABANDONED_SECONDS = 60;

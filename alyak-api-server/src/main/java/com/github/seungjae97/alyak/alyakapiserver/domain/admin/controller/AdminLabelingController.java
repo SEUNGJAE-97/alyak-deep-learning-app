@@ -1,5 +1,6 @@
 package com.github.seungjae97.alyak.alyakapiserver.domain.admin.controller;
 
+import com.github.seungjae97.alyak.alyakapiserver.domain.auth.dto.UserDetailsImpl;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.dto.request.CreateLabelingItemRequest;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.dto.request.BulkUpdateLabelingStatusRequest;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.dto.request.UpdateLabelingBoxesRequest;
@@ -8,6 +9,7 @@ import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.dto.response.L
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.dto.response.LabelingItemResponse;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.entity.DataStatus;
 import com.github.seungjae97.alyak.alyakapiserver.domain.labeling.service.LabelingService;
+import com.github.seungjae97.alyak.alyakapiserver.domain.user.entity.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
@@ -16,6 +18,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -67,9 +70,10 @@ public class AdminLabelingController {
     @Operation(summary = "라벨링 박스 수정", description = "지정한 항목의 바운딩박스 좌표를 전체 교체 저장합니다.")
     public ResponseEntity<LabelingItemDetailResponse> updateBoxes(
             @PathVariable Long id,
+            @AuthenticationPrincipal UserDetailsImpl user,
             @RequestBody UpdateLabelingBoxesRequest request
     ) {
-        return ResponseEntity.ok(labelingService.updateBoxes(id, request));
+        return ResponseEntity.ok(labelingService.updateBoxes(id, user.getUser().getUserId(), request));
     }
 
     @PostMapping("/items/{id}/approve")
