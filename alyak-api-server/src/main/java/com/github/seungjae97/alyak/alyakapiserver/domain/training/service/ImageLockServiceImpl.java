@@ -44,11 +44,8 @@ public class ImageLockServiceImpl implements ImageLockService {
     @Override
     public void releaseLock(Long imageId, Long userId) {
         String key = LOCK_PREFIX + imageId;
-        String owner = redisTemplate.opsForValue().get(key);
-
-        if (String.valueOf(userId).equals(owner)) {
-            redisTemplate.delete(key);
-        }
+        validateOwner(imageId, userId);
+        redisTemplate.delete(key);
     }
 
     /**
@@ -60,20 +57,14 @@ public class ImageLockServiceImpl implements ImageLockService {
     @Override
     public void refreshLock(Long imageId, Long userId) {
         String key = LOCK_PREFIX + imageId;
-        String owner = redisTemplate.opsForValue().get(key);
 
-        // 처음 점유자와 연장하려는 userId가 불일치하다면 에러처리
-        if (!String.valueOf(userId).equals(owner)) {
-            throw new BusinessException(BusinessError.ALREADY_SOMEONE_EDIT, owner);
-        }
-        // 아니라면 연장처리
+        validateOwner(imageId, userId);
         redisTemplate.expire(key, LOCK_TTL, TimeUnit.SECONDS);
     }
 
     @Override
     public void validateOwner(Long imageId, Long userId) {
         String owner = redisTemplate.opsForValue().get(LOCK_PREFIX + imageId);
-
         if (!String.valueOf(userId).equals(owner)) {
             throw new BusinessException(BusinessError.ALREADY_SOMEONE_EDIT, owner);
         }
