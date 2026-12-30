@@ -148,6 +148,8 @@ public class DataInitializer {
                 pillBatchWriter.write(pillsCopy, appsCopy);
             } catch (Exception e) {
                 log.error("[Batch-{}] 실패", batchNum, e);
+                //5. 특정 작업이 실패했다면 재시도 해야함
+                pillBatchWriter.write(pillsCopy, appsCopy);
             }
         }, dbExecutor);
 
