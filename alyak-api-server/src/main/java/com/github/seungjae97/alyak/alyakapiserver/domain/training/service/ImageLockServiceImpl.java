@@ -62,8 +62,11 @@ public class ImageLockServiceImpl implements ImageLockService {
         String key = LOCK_PREFIX + imageId;
         String owner = redisTemplate.opsForValue().get(key);
 
-        if (String.valueOf(userId).equals(owner)) {
-            redisTemplate.expire(key, LOCK_TTL, TimeUnit.SECONDS);
+        // 처음 점유자와 연장하려는 userId가 불일치하다면 에러처리
+        if (!String.valueOf(userId).equals(owner)) {
+            throw new BusinessException(BusinessError.ALREADY_SOMEONE_EDIT, owner);
         }
+        // 아니라면 연장처리
+        redisTemplate.expire(key, LOCK_TTL, TimeUnit.SECONDS);
     }
 }
