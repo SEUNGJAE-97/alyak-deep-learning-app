@@ -41,7 +41,7 @@ public abstract class JDBCRepositoryImpl<T> implements JDBCRepository<T> {
                 .map(key -> ((Number) key.values().iterator().next()).longValue())
                 .toList();
         if (ids.size() != entities.size()) {
-            throw new IllegalStateException("저장한 건수(" + entities.size() + ")와 생성된 ID 수(" + ids.size() + ")가 다릅니다.");
+            throw new IllegalStateException("저장한 건수와 생성된 ID 수가 다릅니다.");
         }
         return ids;
     }

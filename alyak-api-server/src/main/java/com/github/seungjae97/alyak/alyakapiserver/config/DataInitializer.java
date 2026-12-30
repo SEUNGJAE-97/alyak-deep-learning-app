@@ -49,7 +49,6 @@ public class DataInitializer {
     }
 
     @PostConstruct
-    @Transactional
     public void init() {
         if (pillRepository.count() > 0) return;
         Map<String, PillColor> colorCache = pillColorRepository.findAll()

@@ -34,7 +34,8 @@ public class SearchEngineConfig implements ApplicationRunner {
         log.info("알약 수: {}", pillList.size());
         HashOperations<String, String, String> hashOps = redisTemplate.opsForHash();
 
-        for (Pill pill : pillList) {
+        for (
+                Pill pill : pillList) {
             String key = "pill:" + pill.getId();
             Map<String, String> fields = new HashMap<>();
             String pillName = pill.getPillName() == null ? "" : pill.getPillName();
