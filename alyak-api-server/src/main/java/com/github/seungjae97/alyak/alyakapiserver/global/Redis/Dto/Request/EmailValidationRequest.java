@@ -1,4 +1,4 @@
-package com.github.seungjae97.alyak.alyakapiserver.global.redis.dto.request;
+package com.github.seungjae97.alyak.alyakapiserver.global.redis.Dto.Request;
 
 import lombok.Data;
 
